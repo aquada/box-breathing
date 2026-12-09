@@ -5,7 +5,9 @@ import android.content.SharedPreferences;
 
 /** Every user setting, with its default, in one place. */
 final class Prefs {
-    static final String IN = "in", HOLD_IN = "hold_in", OUT = "out", HOLD_OUT = "hold_out";
+    // Phase lengths are stored in half seconds, so 4.5 s is 9. The keys differ from the old
+    // whole-second ones ("in", ...), which seed them once (see get).
+    static final String IN = "in_half", HOLD_IN = "hold_in_half", OUT = "out_half", HOLD_OUT = "hold_out_half";
     static final String[] PHASE_KEYS = {IN, HOLD_IN, OUT, HOLD_OUT};
     static final String[] PHASE_NAMES = {"Breathe in", "Hold", "Breathe out", "Hold"};
     static final String[] SIDE_LABELS = {"IN", "HOLD", "OUT", "HOLD"};
@@ -24,7 +26,8 @@ final class Prefs {
             case MINUTES -> 5;
             case LEAD -> 3;
             case VOLUME -> 70;
-            default -> 4;
+            // a phase: the old whole-second setting if there is one, else 4 s
+            default -> 2 * sp.getInt(k.substring(0, k.length() - "_half".length()), 4);
         });
     }
 
@@ -32,7 +35,7 @@ final class Prefs {
         return sp.getString(k, switch (k) {
             case COUNT -> "up";
             case SECOND -> "tick";
-            case CUE -> "chime";
+            case CUE -> "recorded";
             default -> "";
         });
     }
@@ -79,7 +82,7 @@ final class Prefs {
         sp.edit().putBoolean("disclaimer", true).apply();
     }
 
-    /** Seconds for in, hold, out, hold. */
+    /** Half seconds for in, hold, out, hold. */
     int[] phases() {
         int[] p = new int[4];
         for (int i = 0; i < 4; i++) p[i] = get(PHASE_KEYS[i]);
@@ -93,7 +96,12 @@ final class Prefs {
 
     static String pattern(int[] p) {
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < 4; i++) b.append(i == 0 ? "" : " · ").append(p[i]);
+        for (int i = 0; i < 4; i++) b.append(i == 0 ? "" : " · ").append(seconds(p[i]));
         return b.toString();
+    }
+
+    /** Half seconds as seconds: 8 -> "4", 9 -> "4.5". */
+    static String seconds(int halves) {
+        return halves / 2 + (halves % 2 == 0 ? "" : ".5");
     }
 }

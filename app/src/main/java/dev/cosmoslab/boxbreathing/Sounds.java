@@ -11,16 +11,18 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * All sounds are synthesized at startup and written to the cache as WAVs for SoundPool,
- * so the APK carries no audio assets and the tones can be tuned here.
+ * The tones are synthesized at startup and written to the cache as WAVs for SoundPool, so they
+ * can be tuned here. The only audio assets are the three recorded voice clips.
  */
 final class Sounds {
     static final int TICK = 0, TICK_ACCENT = 1, BEEP = 2, BEEP_ACCENT = 3;
     static final int CHIME_IN = 4, CHIME_HOLD = 5, CHIME_OUT = 6, GONG = 7;
+    /** Recorded voice clips (res/raw/voice_*.mp3): swap the files to change the voice. */
+    static final int VOICE_IN = 8, VOICE_HOLD = 9, VOICE_OUT = 10;
     private static final int RATE = 44100;
 
     private final SoundPool pool;
-    private final int[] ids = new int[8];
+    private final int[] ids = new int[11];
 
     Sounds(Context c) {
         AudioAttributes aa = new AudioAttributes.Builder()
@@ -38,6 +40,9 @@ final class Sounds {
         ids[CHIME_HOLD] = load(dir, "chime_hold", bell(659, 1.4)); // E5
         ids[CHIME_OUT] = load(dir, "chime_out", bell(523, 1.4));  // C5: falling on the out-breath
         ids[GONG] = load(dir, "gong", bell(392, 3.5));
+        ids[VOICE_IN] = pool.load(c, R.raw.voice_in, 1);
+        ids[VOICE_HOLD] = pool.load(c, R.raw.voice_hold, 1);
+        ids[VOICE_OUT] = pool.load(c, R.raw.voice_out, 1);
     }
 
     void play(int sound, float gain) {

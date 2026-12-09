@@ -28,7 +28,7 @@ import java.util.function.IntFunction;
 public class SettingsActivity extends Activity {
     static final String DONATE_URL =
             "https://www.paypal.com/donate/?business=nathancrosty%40gmail.com&item_name=Box+Breathing&currency_code=USD";
-    private static final int[][] PRESETS = {{4, 4, 4, 4}, {6, 6, 6, 6}, {4, 7, 8, 0}, {5, 0, 5, 0}};
+    private static final int[][] PRESETS = {{8, 8, 8, 8}, {12, 12, 12, 12}, {8, 14, 16, 0}, {10, 0, 10, 0}}; // half seconds
     private static final String[] PRESET_NAMES = {"Box", "Long box", "4-7-8", "Coherent"};
 
     private Prefs prefs;
@@ -85,12 +85,13 @@ public class SettingsActivity extends Activity {
             presets.addView(chip, lp);
         }
         col.addView(presets);
-        IntFunction<String> secs = v -> v + " s";
-        IntFunction<String> holdSecs = v -> v == 0 ? "Skip" : v + " s";
-        stepper(col, "Breathe in", Prefs.IN, 1, 30, secs);
-        stepper(col, "Hold (full)", Prefs.HOLD_IN, 0, 30, holdSecs);
-        stepper(col, "Breathe out", Prefs.OUT, 1, 30, secs);
-        stepper(col, "Hold (empty)", Prefs.HOLD_OUT, 0, 30, holdSecs);
+        // in steps of half a second (the values are half seconds)
+        IntFunction<String> secs = v -> Prefs.seconds(v) + " s";
+        IntFunction<String> holdSecs = v -> v == 0 ? "Skip" : Prefs.seconds(v) + " s";
+        stepper(col, "Breathe in", Prefs.IN, 2, 60, secs);
+        stepper(col, "Hold (full)", Prefs.HOLD_IN, 0, 60, holdSecs);
+        stepper(col, "Breathe out", Prefs.OUT, 2, 60, secs);
+        stepper(col, "Hold (empty)", Prefs.HOLD_OUT, 0, 60, holdSecs);
 
         heading(col, "Session");
         stepper(col, "Length", Prefs.MINUTES, 0, 60, v -> v == 0 ? "Open" : v + " min");
@@ -116,9 +117,12 @@ public class SettingsActivity extends Activity {
 
         heading(col, "Sound");
         segmented(col, "Every second", Prefs.SECOND,
-                new String[]{"tick", "beep", "voice", "off"}, new String[]{"Tick", "Beep", "Voice", "Off"});
+                new String[]{"tick", "beep", "voice", "off"}, new String[]{"Tick", "Beep", "Count", "Off"});
         segmented(col, "Phase change", Prefs.CUE,
-                new String[]{"chime", "voice", "off"}, new String[]{"Chime", "Voice", "Off"});
+                new String[]{"chime", "recorded", "voice", "off"}, new String[]{"Chime", "Laura", "Robot", "Off"});
+        TextView voiceNote = text("Laura is a recorded voice. Robot and Count use the phone's text-to-speech.",
+                13, BoxView.MUTED);
+        col.addView(voiceNote);
         volume(col);
         Switch vib = new Switch(this);
         vib.setText("Vibrate on phase change");
@@ -232,6 +236,7 @@ public class SettingsActivity extends Activity {
                 prefs.put(key, val);
                 refresh();
                 if (key.equals(Prefs.SECOND)) preview();
+                if (key.equals(Prefs.CUE) && val.equals("recorded")) sounds.play(Sounds.VOICE_IN, prefs.gain());
             });
             refreshers.add(() -> select(c, prefs.str(key).equals(val)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);

@@ -28,7 +28,7 @@ final class BoxView extends View {
     private final Path path = new Path();
     private final RectF rect = new RectF();
 
-    private int[] durations = {4, 4, 4, 4};
+    private int[] durations = {8, 8, 8, 8}; // half seconds
     private int phase = -1;          // -1 = not in a breathing phase (idle, lead-in, done)
     private float fraction;          // 0..1 through the current phase
     private String title = "Ready", big = "";
@@ -126,7 +126,7 @@ final class BoxView extends View {
             c.save();
             c.rotate(at[i][2], at[i][0], at[i][1]);
             float base = at[i][2] == 0 ? at[i][1] : at[i][1] + dp(5);
-            c.drawText(Prefs.SIDE_LABELS[i] + "  " + durations[i], at[i][0], base, side);
+            c.drawText(Prefs.SIDE_LABELS[i] + "  " + Prefs.seconds(durations[i]), at[i][0], base, side);
             c.restore();
         }
 

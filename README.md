@@ -1,3 +1,10 @@
+> **This is a personal fork** of [cosmoslab58/box-breathing](https://github.com/cosmoslab58/box-breathing).
+> It adds a **recorded voice** for the phase change ("Laura" in Settings, now the default), phase
+> lengths in **half-second steps**, and,
+> with "Keep running with the screen off" on, shows the running session **over the lock screen**,
+> so you can follow it without unlocking. It installs next to the official app as
+> "Box Breathing (voice)". The voice clips are described in [VOICE-CLIPS.md](VOICE-CLIPS.md).
+
 # Box Breathing
 
 A lightweight Android timer for box breathing and its relatives. The whole app is about **50 KB**

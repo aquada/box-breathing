@@ -16,7 +16,7 @@
     </queries>
 
     <application
-        android:label="Box Breathing"
+        android:label="Box Breathing (voice)"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Box"

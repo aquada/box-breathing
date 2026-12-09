@@ -11,6 +11,9 @@ android {
     buildToolsVersion "36.0.0"   // the one the build image ships
     defaultConfig {
         applicationId "dev.cosmoslab.boxbreathing"
+        // This fork installs next to the official app (it is signed with a different key anyway)
+        applicationIdSuffix ".voice"
+        versionNameSuffix "-voice"
         minSdk 29
         targetSdk 36
         // bump both for each release and tag it vX.Y.Z; F-Droid reads them from here

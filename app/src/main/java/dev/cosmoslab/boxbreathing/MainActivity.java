@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
     private TextView pattern, stats, start, reset, settings;
 
     private State state = State.IDLE;
-    private int[] secs;
+    private int[] halves; // phase lengths in half seconds
     private long[] durMs = new long[4];
     private long cycleMs, t0, pausedAt, lastKey = Long.MIN_VALUE;
     private int rounds; // 0 = until stopped
@@ -159,16 +159,19 @@ public class MainActivity extends Activity {
     }
 
     private void loadConfig() {
-        secs = prefs.phases();
+        halves = prefs.phases();
         cycleMs = 0;
         for (int i = 0; i < 4; i++) {
-            durMs[i] = secs[i] * 1000L;
+            durMs[i] = halves[i] * 500L;
             cycleMs += durMs[i];
         }
         int minutes = prefs.get(Prefs.MINUTES);
         rounds = minutes == 0 ? 0 : (int) Math.ceil(minutes * 60000.0 / cycleMs);
-        pattern.setText(Prefs.pattern(secs) + " seconds");
-        box.setDurations(secs);
+        // Back to the lock screen once no session is under way (reset, settings, or a finished
+        // session the user returns to).
+        setShowWhenLocked(false);
+        pattern.setText(Prefs.pattern(halves) + " seconds");
+        box.setDurations(halves);
         state = State.IDLE;
         box.rest("Ready", "");
         stats.setText(rounds == 0 ? "Until you stop" : rounds + " rounds · " + clock(rounds * cycleMs));
@@ -191,7 +194,12 @@ public class MainActivity extends Activity {
         lastKey = Long.MIN_VALUE;
         state = State.RUNNING;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (prefs.background()) SessionService.start(this);
+        if (prefs.background()) {
+            SessionService.start(this);
+            // With the screen-off option, waking the phone (or tapping the notification) shows the
+            // session over the lock screen without unlocking. Only this screen: the rest stays locked.
+            setShowWhenLocked(true);
+        }
         handler.post(beat);
         box.postOnAnimation(frame);
         refreshButtons();
@@ -295,8 +303,16 @@ public class MainActivity extends Activity {
                 lastKey = key;
                 announce(s);
             }
-            // a few ms past the next whole second, so that second is the one we compute
-            handler.postAtTime(this, t0 + (Math.floorDiv(now - t0, 1000) + 1) * 1000 + 5);
+            // A few ms past the next event, so that event is the one we compute. Ticks fall on whole
+            // seconds from the start of each phase, and a phase can end on a half second.
+            long next;
+            if (s.leadIn) {
+                next = t0 + (Math.floorDiv(now - t0, 1000) + 1) * 1000;
+            } else {
+                long phaseStart = now - s.phaseElapsed;
+                next = Math.min(phaseStart + (s.phaseElapsed / 1000 + 1) * 1000, phaseStart + durMs[s.phase]);
+            }
+            handler.postAtTime(this, next + 5);
         }
     };
 
@@ -321,7 +337,8 @@ public class MainActivity extends Activity {
     };
 
     private int shown(int phase, int sec) {
-        return prefs.str(Prefs.COUNT).equals("down") ? secs[phase] - sec : sec + 1;
+        // a 4.5 s phase has five ticks (at 0, 1, 2, 3 and 4 s), so it counts 5 -> 1
+        return prefs.str(Prefs.COUNT).equals("down") ? (int) ((durMs[phase] + 999) / 1000) - sec : sec + 1;
     }
 
     // ---- sound ----
@@ -340,6 +357,8 @@ public class MainActivity extends Activity {
         if (prefs.vibrate()) buzz(70);
         switch (prefs.str(Prefs.CUE)) {
             case "voice" -> say(Prefs.PHASE_NAMES[s.phase]);
+            case "recorded" -> sounds.play(s.phase == 0 ? Sounds.VOICE_IN : s.phase == 2 ? Sounds.VOICE_OUT : Sounds.VOICE_HOLD,
+                    prefs.gain());
             case "chime" -> {
                 sounds.play(s.phase == 0 ? Sounds.CHIME_IN : s.phase == 2 ? Sounds.CHIME_OUT : Sounds.CHIME_HOLD,
                         prefs.gain());
